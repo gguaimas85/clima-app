@@ -3,6 +3,7 @@
   "version": "1.0.1",
   "description": "App del clima de escritorio",
   "main": "electron/main.cjs",
+  "release:ci": "vite build && electron-builder --win --publish always",
   "scripts": {
     "dev:vite": "vite",
     "dev:electron": "wait-on http://127.0.0.1:5173 && electron .",
@@ -34,5 +35,22 @@
     "react-dom": "^19.3.1",
     "vite": "^8.4.0",
     "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "com.gustavo.climaapp",
+    "productName": "Clima App",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "gguaimas85",
+      "repo": "clima-app"
+    }
   }
 }
