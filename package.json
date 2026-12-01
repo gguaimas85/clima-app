@@ -8,7 +8,7 @@
     "dev:electron": "wait-on http://127.0.0.1:5173 && electron .",
     "dev": "concurrently -k pnpm:dev:vite pnpm:dev:electron",
     "dist": "vite build && electron-builder --win --publish never",
-    "release": "vite build && electron-builder --win --publish always"
+    "release": "vite build && dotenv -- electron-builder --win --publish always"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -27,6 +27,7 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
+    "dotenv-cli": "^11.1.0",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "react": "^19.3.1",
