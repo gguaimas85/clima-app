@@ -83,8 +83,6 @@ export default function App() {
           {results.map((r) => (
             <li key={r.id}>
               <button onClick={() => pickCity(r)}>
-                App del clima de escritorio (.exe) con React, Electron y pnpm
-                Page 11 of 19
                 {r.name}{r.admin1 ? `, ${r.admin1}` : ''} - {r.country}
               </button>
             </li>
