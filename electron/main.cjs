@@ -48,6 +48,8 @@ function sendStatus(data) {
 }
 
 function setupAutoUpdate() {
+  if (!app.isPackaged) return; // en desarrollo no hay updates
+
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
@@ -59,17 +61,17 @@ function setupAutoUpdate() {
     sendStatus({ state: "downloading", percent: Math.round(p.percent) }),
   );
 
-  autoUpdater.on("update-downloaded", (i) =>
-    sendStatus({ state: "ready", version: i.version }),
-  );
+  autoUpdater.on("update-downloaded", (i) => {
+    sendStatus({ state: "ready", version: i.version });
+    // Instalar y reabrir sola (2 s para que el usuario vea el aviso)
+    setTimeout(() => autoUpdater.quitAndInstall(false, true), 2000);
+  });
 
   autoUpdater.on("error", (e) => console.error("Updater:", e.message));
 
-  autoUpdater.checkForUpdates();
-
-  setInterval(() => autoUpdater.checkForUpdates(), 60 * 60 * 1000); // cada hora;
+  // Una sola revisión, al abrir la app
+  autoUpdater.checkForUpdates().catch(() => {});
 }
 
-ipcMain.on("install-update", () => autoUpdater.quitAndInstall());
 ipcMain.handle("get-version", () => app.getVersion());
 app.on("window-all-closed", () => app.quit());
