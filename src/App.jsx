@@ -135,6 +135,7 @@ export default function App() {
               <span>Viento {Math.round(weather.current.wind_speed_10m)}
                 km/h</span>
             </div>
+            
           </section>
           <section className='forecast'>
             {weather.daily.time.map((day, i) => {
