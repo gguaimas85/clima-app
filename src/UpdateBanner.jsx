@@ -4,7 +4,8 @@ export default function UpdateBanner() {
   const [status, setStatus] = useState(null);
 
   useEffect(() => {
-    if (!window.electronAPI) return; // por si corre en un navegador
+    if (!window.electronAPI) return;
+    window.electronAPI.getUpdateStatus().then((s) => s && setStatus(s));
     return window.electronAPI.onUpdateStatus(setStatus);
   }, []);
 

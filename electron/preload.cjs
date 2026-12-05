@@ -10,4 +10,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
   },
   installUpdate: () => ipcRenderer.send("install-update"),
   getVersion: () => ipcRenderer.invoke("get-version"),
+  getUpdateStatus: () => ipcRenderer.invoke("get-update-status"),
 });

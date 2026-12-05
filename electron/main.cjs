@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 const { autoUpdater } = require("electron-updater");
+
 const isDev = !app.isPackaged;
 let win;
 
@@ -13,6 +14,7 @@ if (!app.requestSingleInstanceLock()) {
       win.focus();
     }
   });
+
   app.whenReady().then(() => {
     createWindow();
     if (!isDev) setupAutoUpdate();
@@ -44,34 +46,36 @@ function createWindow() {
 }
 
 function sendStatus(data) {
+  lastStatus = data; // guardamos el último estado
   if (win && !win.isDestroyed()) win.webContents.send("update-status", data);
 }
 
 function setupAutoUpdate() {
-  if (!app.isPackaged) return; // en desarrollo no hay updates
-
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
   autoUpdater.on("update-available", (i) =>
     sendStatus({ state: "downloading", version: i.version }),
   );
-
   autoUpdater.on("download-progress", (p) =>
     sendStatus({ state: "downloading", percent: Math.round(p.percent) }),
   );
-
-  autoUpdater.on("update-downloaded", (i) => {
-    sendStatus({ state: "ready", version: i.version });
-    // Instalar y reabrir sola (2 s para que el usuario vea el aviso)
-    setTimeout(() => autoUpdater.quitAndInstall(false, true), 2000);
-  });
-
+  autoUpdater.on("update-downloaded", (i) =>
+    sendStatus({ state: "ready", version: i.version }),
+  );
   autoUpdater.on("error", (e) => console.error("Updater:", e.message));
 
-  // Una sola revisión, al abrir la app
-  autoUpdater.checkForUpdates().catch(() => {});
+  const check = () =>
+    autoUpdater
+      .checkForUpdates()
+      .catch((e) => console.error("Updater:", e.message));
+
+  // Buscar recién cuando la ventana terminó de cargar
+  win.webContents.once("did-finish-load", check);
+  setInterval(check, 60 * 60 * 1000);
 }
 
+ipcMain.on("install-update", () => autoUpdater.quitAndInstall());
 ipcMain.handle("get-version", () => app.getVersion());
 app.on("window-all-closed", () => app.quit());
+ipcMain.handle('get-update-status', () => lastStatus);

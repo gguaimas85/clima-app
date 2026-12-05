@@ -11,6 +11,7 @@ win:
 nsis:
   oneClick: true
   perMachine: false
+  artifactName: "${productName}-Setup-${version}.${ext}"
 publish:
   provider: github
   owner: gguaimas85
