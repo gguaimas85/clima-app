@@ -24,6 +24,8 @@ export default function App() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
   const [tick, setTick] = useState(0);
 
   useEffect(() => { localStorage.setItem('city', JSON.stringify(city)); }, [city]);
@@ -49,17 +51,37 @@ export default function App() {
 
   }, [city, units, tick]);
 
-  async function handleSearch(e) {
-    e.preventDefault();
+  useEffect(() => {
+    const searchQuery = query.trim();
 
-    if (!query.trim()) return;
-
-    try {
-      setResults(await searchCities(query.trim()));
-    } catch (err) {
-      setError(err.message);
+    if (!searchQuery) {
+      setResults([]);
+      setSearchLoading(false);
+      setSearchError('');
+      return;
     }
-  }
+
+    let cancelled = false;
+    setResults([]);
+    setSearchLoading(true);
+    setSearchError('');
+
+    const timeoutId = setTimeout(async () => {
+      try {
+        const cities = await searchCities(searchQuery);
+        if (!cancelled) setResults(cities);
+      } catch (err) {
+        if (!cancelled) setSearchError(err.message);
+      } finally {
+        if (!cancelled) setSearchLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [query]);
 
   function pickCity(c) {
     setCity(c);
@@ -73,13 +95,15 @@ export default function App() {
   return (
     <main className='app'>
       <UpdateBanner />
-      <form className='search' onSubmit={handleSearch}>
-        <input value={query} onChange={(e) => setQuery(e.target.value)}
+      <div className='search' role='search'>
+        <input type='search' value={query}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder='Buscar ciudad...' />
-        <button type='submit'>Buscar</button>
-      </form>
+      </div>
+      {searchLoading && <p className='muted' role='status'>Buscando...</p>}
+      {searchError && <p className='error'>{searchError}</p>}
       {results.length > 0 && (
-        <ul className='results'>
+        <ul className='results' aria-label='Resultados de búsqueda'>
           {results.map((r) => (
             <li key={r.id}>
               <button onClick={() => pickCity(r)}>
@@ -89,6 +113,10 @@ export default function App() {
           ))}
         </ul>
       )}
+      {!searchLoading && !searchError && query.trim() &&
+        results.length === 0 && (
+          <p className='muted' role='status'>No se encontraron ciudades.</p>
+        )}
       {error && <p className='error'>{error}</p>}
       {loading && !weather && <p className='muted'>Cargando...</p>}
       {weather && (
