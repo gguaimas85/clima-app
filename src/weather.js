@@ -21,6 +21,8 @@ export async function getWeather(lat, lon, units = "celsius") {
       "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day",
     daily:
       "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+    hourly:
+      "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m",
     timezone: "auto",
     forecast_days: 5,
     temperature_unit: units,

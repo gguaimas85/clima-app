@@ -27,6 +27,7 @@ export default function App() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [tick, setTick] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(0);
 
   useEffect(() => { localStorage.setItem('city', JSON.stringify(city)); }, [city]);
   useEffect(() => { localStorage.setItem('units', JSON.stringify(units)); }, [units]);
@@ -85,12 +86,43 @@ export default function App() {
 
   function pickCity(c) {
     setCity(c);
+    setSelectedDay(0);
     setResults([]);
     setQuery('');
   }
 
   const symbol = units === 'celsius' ? '°C' : '°F';
   const [icon, label] = weather ? describeCode(weather.current.weather_code) : ['', ''];
+  const selectedDayTime = weather?.daily.time[selectedDay] ?? '';
+  const currentTime = weather?.current.time ?? '';
+  const currentDayTime = currentTime.slice(0, 10);
+  const currentHourTime = currentTime.slice(0, 13);
+  const hourlyForecast = weather?.hourly
+    ? weather.hourly.time
+      .map((time, i) => ({
+        time,
+        temperature: weather.hourly.temperature_2m[i],
+        apparentTemperature: weather.hourly.apparent_temperature[i],
+        humidity: weather.hourly.relative_humidity_2m[i],
+        precipitation: weather.hourly.precipitation_probability[i],
+        weatherCode: weather.hourly.weather_code[i],
+        wind: weather.hourly.wind_speed_10m[i],
+      }))
+      .filter((hour) => {
+        if (!hour.time.startsWith(selectedDayTime)) return false;
+        if (selectedDayTime === currentDayTime) {
+          return hour.time.slice(0, 13) >= currentHourTime;
+        }
+        return true;
+      })
+    : [];
+  const selectedDayName = selectedDayTime
+    ? new Date(`${selectedDayTime}T12:00:00`).toLocaleDateString('es-AR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+    })
+    : '';
 
   return (
     <main className='app'>
@@ -143,7 +175,13 @@ export default function App() {
               const name = new Date(day +
                 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'short' });
               return (
-                <div className='day' key={day}>
+                <button
+                  className={`day ${selectedDay === i ? 'day-selected' : ''}`}
+                  key={day}
+                  type='button'
+                  aria-pressed={selectedDay === i}
+                  onClick={() => setSelectedDay(i)}
+                >
                   <span>{name}</span>
                   <span className='icon-sm'>{dayIcon}</span>
                   <strong>{Math.round(weather.daily.temperature_2m_max[i])}
@@ -152,9 +190,36 @@ export default function App() {
                     {Math.round(weather.daily.temperature_2m_min[i])}°</span>
                   <small>💧 {weather.daily.precipitation_probability_max[i]
                     ?? 0}%</small>
-                </div>
+                </button>
               );
             })}
+          </section>
+          <section className='hourly' aria-label={`Detalle horario del ${selectedDayName}`}>
+            <h2>Pronóstico por hora</h2>
+            <p className='muted hourly-date'>{selectedDayName}</p>
+            <div className='hourly-list'>
+              {hourlyForecast.map((hour) => {
+                const [hourIcon, hourLabel] = describeCode(hour.weatherCode);
+                const hourName = new Date(hour.time).toLocaleTimeString('es-AR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                });
+                return (
+                  <article className='hour' key={hour.time}>
+                    <strong>{hourName}</strong>
+                    <span className='icon-sm' title={hourLabel} aria-label={hourLabel}>
+                      {hourIcon}
+                    </span>
+                    <strong>{Math.round(hour.temperature)}{symbol}</strong>
+                    <span className='muted'>Sensación {Math.round(hour.apparentTemperature)}{symbol}</span>
+                    <span>💧 {hour.precipitation ?? 0}%</span>
+                    <span>💨 {Math.round(hour.wind)} km/h</span>
+                    <span className='muted'>Humedad {hour.humidity}%</span>
+                  </article>
+                );
+              })}
+            </div>
           </section>
         </>
       )}
